@@ -1529,7 +1529,7 @@ void SphereInterp(double q1[4], double q2[4], double u, double q[4])
       long k;
 
       CosTheta = q1[0]*q2[0]+q1[1]*q2[1]+q1[2]*q2[2]+q1[3]*q2[3];
-      if (CosTheta >= 1.0) {
+      if (fabs(CosTheta) >= 1.0) {
          for(k=0;k<4;k++) q[k] = q1[k];
       }
       else {
