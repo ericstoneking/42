@@ -1192,6 +1192,7 @@ void Bairstow(long n, double *a, double Tol, double *Real, double *Imag)
       double *b,*c;
       double r,s,dr,ds,Disc,Det;
       long Done;
+      long Iter;
       long i;
 
       b = (double *) calloc(n+1,sizeof(double));
@@ -1222,7 +1223,8 @@ void Bairstow(long n, double *a, double Tol, double *Real, double *Imag)
 
          /* Search for quadratic factor */
          Done = 0;
-         while (!Done) {
+         Iter = 0;
+         while (!Done && Iter++ < 100000) {
             b[1]=a[1]+b[0]*r;
             c[1]=b[1]+c[0]*r;
             for (i=2;i<n+1;i++) {
@@ -1230,6 +1232,11 @@ void Bairstow(long n, double *a, double Tol, double *Real, double *Imag)
                c[i]=b[i]+r*c[i-1]+s*c[i-2];
             }
             Det = c[n-1]*c[n-3]-c[n-2]*c[n-2];
+            if (Det == 0.0) {
+               r += 1.0;
+               s += 1.0;
+               continue;
+            }
             dr = (b[n-1]*c[n-2]-b[n]*c[n-3])/Det;
             ds = (b[n]*c[n-2]-b[n-1]*c[n-1])/Det;
             r = r + dr;
@@ -1238,6 +1245,8 @@ void Bairstow(long n, double *a, double Tol, double *Real, double *Imag)
             if (fabs(dr) < Tol*MAX(1.0,r) && fabs(ds) < Tol*MAX(1.0,s))
                Done = 1;
          }
+
+         if (!Done) printf("Bairstow did not converge\n");
 
          /* Store roots of quadratic factor */
          Disc=r*r+4.0*s;
