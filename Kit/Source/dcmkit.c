@@ -544,6 +544,7 @@ void PrincipalMOI(double Ib[3][3], double Ip[3], double CPB[3][3])
       long id,jd;
       long Jmax;
       long Done;
+      long Pass;
 
       for(i=0;i<3;i++) {
          for(j=0;j<3;j++) {
@@ -622,7 +623,8 @@ void PrincipalMOI(double Ib[3][3], double Ip[3], double CPB[3][3])
       }
       /* Permute rows to make CPB as diagonal as possible */
       Done = 0;
-      while(!Done) {
+      Pass = 0;
+      while(!Done && Pass++ < 6) {
          Done = 1;
          for(i=0;i<3;i++) {
             for(j=0;j<3;j++) {
