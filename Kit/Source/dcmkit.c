@@ -421,6 +421,18 @@ void C2A(long SEQ, double C[3][3],double *TH1, double *TH2, double *TH3)
          printf("Bogus Euler Sequence %ld in C2A\n",SEQ);
          exit(1);
       }
+      /* Singular orientation: TH1 and TH3 turn about the same axis, so put it all in TH1 */
+      {
+         long i = SEQ/100-1;
+         long m = (SEQ/10)%10-1;
+         long n = 3-i-m;
+         long r = (SEQ/100 == SEQ%10) ? i : n;
+         if (C[r][m] == 0.0 && C[r][n] == 0.0) {
+            if (m == (i+1)%3) *TH1 = atan2(C[m][n],C[m][m]);
+            else *TH1 = atan2(-C[m][n],C[m][m]);
+            *TH3 = 0.0;
+         }
+      }
 }
 /**********************************************************************/
 /* Compute direction cosine matrix corresponding to a                 */
@@ -544,6 +556,7 @@ void PrincipalMOI(double Ib[3][3], double Ip[3], double CPB[3][3])
       long id,jd;
       long Jmax;
       long Done;
+      long Pass;
 
       for(i=0;i<3;i++) {
          for(j=0;j<3;j++) {
@@ -622,7 +635,8 @@ void PrincipalMOI(double Ib[3][3], double Ip[3], double CPB[3][3])
       }
       /* Permute rows to make CPB as diagonal as possible */
       Done = 0;
-      while(!Done) {
+      Pass = 0;
+      while(!Done && Pass++ < 6) {
          Done = 1;
          for(i=0;i<3;i++) {
             for(j=0;j<3;j++) {

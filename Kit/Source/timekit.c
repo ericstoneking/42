@@ -157,10 +157,12 @@ void TimeToDate(double Time, long *Year, long *Month, long *Day,
       double Z,F,A,B,C,D,E,alpha;
       double FD,JD;
 
-      JD = Time/86400.0 + 2451545.0;
+      double T = Time + 0.5*LSB;
+      double Days = floor((T + 43200.0)/86400.0);
 
-      Z= floor(JD+0.5);
-      F=(JD+0.5)-Z;
+      JD = 2451545.0 + Days;
+      Z = JD;
+      F = 0.0;
 
       if (Z < 2299161.0) {
          A = Z;
@@ -187,9 +189,7 @@ void TimeToDate(double Time, long *Year, long *Month, long *Day,
          *Year = (long) (C - 4715.0);
       }
 
-      FD = Time-43200.0+0.5*LSB;
-      FD = FD - ((long) (FD/86400.0))*86400.0;
-      if (FD < 0.0) FD += 86400.0;
+      FD = (T + 43200.0) - Days*86400.0;
 
       *Hour = (long) (FD/3600.0);
 
