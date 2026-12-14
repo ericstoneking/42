@@ -1829,48 +1829,54 @@ void KaneNBodyEOM(double *u, double *x, double *h, double *a,
       }
 
       /* Assemble COEF and RHS */
+      for(i=0;i<D->Nu;i++) memset(D->COEF[i],0.0,(D->Nu+D->Nf)*sizeof(double));
+      memset(D->RHS,0.0,D->Nu*sizeof(double));
+      for(i=0;i<D->Nf;i++) {
+         for(j=0;j<D->Nf;j++) D->COEF[D->Nu+i][D->Nu+j] = D->Mf[i][j];
+         D->RHS[D->Nu+i] =  D->FlexFrc[i] + D->FlexInertiaFrc[i];
+      }
       Nk = 3*S->Nb;
-      for(i=0;i<D->Nu;i++) {
-         /* Upper Left of COEF */
-         for(j=i;j<D->Nu;j++) {
-            D->COEF[i][j] = 0.0;
-            for(k=0;k<Nk;k++) {
-               D->COEF[i][j] += D->PAngVel[k][i]*D->IPAngVel[k][j]
-                              + D->PVel[k][i]*D->mPVel[k][j];
+      for(k=0;k<Nk;k++) {
+         for(i=0;i<D->Nu;i++) {
+            if (D->PAngVel[k][i] != 0.0 || D->PVel[k][i] != 0.0) {
+               /* Upper Left of COEF */
+               for(j=i;j<D->Nu;j++) {
+                  D->COEF[i][j] += D->PAngVel[k][i]*D->IPAngVel[k][j]
+                                 + D->PVel[k][i]*D->mPVel[k][j];
+               }
+               /* Upper Right of COEF */
+               for(j=0;j<D->Nf;j++) {
+                  D->COEF[i][D->Nu+j] += D->PAngVel[k][i]*D->IPAngVelf[k][j]
+                                       + D->PVel[k][i]*D->mPVelf[k][j];
+               }
+               /* Upper RHS */
+               D->RHS[i] += D->PAngVel[k][i]*D->BodyTrq[k]
+                          + D->PVel[k][i]*D->BodyFrc[k];
             }
-            D->COEF[j][i] = D->COEF[i][j];
          }
-         /* Upper Right of COEF */
-         for(j=0;j<D->Nf;j++) {
-            D->COEF[i][D->Nu+j] = 0.0;
-            for(k=0;k<Nk;k++) {
-               D->COEF[i][D->Nu+j] += D->PAngVel[k][i]*D->IPAngVelf[k][j]
-                                    + D->PVel[k][i]*D->mPVelf[k][j];
+         for(i=0;i<D->Nf;i++) {
+            if (D->PAngVelf[k][i] != 0.0 || D->PVelf[k][i] != 0.0) {
+               /* Lower Right of COEF */
+               for(j=i;j<D->Nf;j++) {
+                  D->COEF[D->Nu+i][D->Nu+j] += D->PAngVelf[k][i]*D->IPAngVelf[k][j]
+                                          + D->PVelf[k][i]*D->mPVelf[k][j];
+               }
+               /* Lower RHS */
+               D->RHS[D->Nu+i] += D->PAngVelf[k][i]*D->BodyTrq[k]
+                                + D->PVelf[k][i]*D->BodyFrc[k];
             }
-         }
-         /* Upper RHS */
-         D->RHS[i] = 0.0;
-         for(k=0;k<Nk;k++) {
-            D->RHS[i] += D->PAngVel[k][i]*D->BodyTrq[k]
-                       + D->PVel[k][i]*D->BodyFrc[k];
          }
       }
-      for(i=0;i<D->Nf;i++) {
+      for(i=0;i<D->Nu;i++) {
+         /* Upper Left of COEF is symmetric */
+         for(j=i+1;j<D->Nu;j++) D->COEF[j][i] = D->COEF[i][j];
          /* Lower Left of COEF is Transpose of Upper Right */
-         for(j=0;j<D->Nu;j++) D->COEF[D->Nu+i][j] = D->COEF[j][D->Nu+i];
-         /* Lower Right of COEF */
-         for(j=0;j<D->Nf;j++) {
-            D->COEF[D->Nu+i][D->Nu+j] = D->Mf[i][j];
-            for(k=0;k<Nk;k++) {
-               D->COEF[D->Nu+i][D->Nu+j] += D->PAngVelf[k][i]*D->IPAngVelf[k][j]
-                                    + D->PVelf[k][i]*D->mPVelf[k][j];
-            }
-         }
-         /* Lower RHS */
-         D->RHS[D->Nu+i] =  D->FlexFrc[i] + D->FlexInertiaFrc[i];
-         for(k=0;k<Nk;k++)
-            D->RHS[D->Nu+i] += D->PAngVelf[k][i]*D->BodyTrq[k]
-                             + D->PVelf[k][i]*D->BodyFrc[k];
+         for(j=0;j<D->Nf;j++) D->COEF[D->Nu+j][i] = D->COEF[i][D->Nu+j];
+      }
+      for(i=0;i<D->Nf;i++) {
+         for(j=i+1;j<D->Nf;j++) 
+            /* Lower Right of COEF is symmetric */
+            D->COEF[D->Nu+i][D->Nu+j] = D->COEF[D->Nu+j][D->Nu+i];
       }
       if (S->RefPt == REFPT_JOINT) {
          for(i=0;i<D->Nf;i++) {
