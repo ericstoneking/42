@@ -58,6 +58,19 @@ void CubeSatMixDipole(struct AcType *AC, const double requestedDipole[3]){
     }
 }
 
+void UpdatePID(PID attitudePid[3], const double magneticField[3]) {
+
+    double fieldSquared = VoV(magneticField, magneticField);
+
+
+    attitudePid[0].proportional = ;
+    attitudePid[1].proportional = ;
+    attitudePid[2].proportional = ;
+    attitudePid[0].derivative = ;
+    attitudePid[1].derivative = ;
+    attitudePid[2].derivative = ;
+}
+
 void CubeSatFsw(struct SCType *S){
     struct AcType *AC = &S->AC;
     static PID attitudePid[3] = {
@@ -151,6 +164,8 @@ void CubeSatFsw(struct SCType *S){
         A2C(123, 0.5 * AC->Pi, 0.5 * AC->Pi, 0.0, targetMatrix);
         C2Q(targetMatrix, targetAttitude);
     }
+
+    UpdatePID(attitudePid, magneticField);
 
     QxQT(estimatedAttitude, targetAttitude, errorQuaternion);
     RECTIFYQ(errorQuaternion);
