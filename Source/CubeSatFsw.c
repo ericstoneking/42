@@ -1,5 +1,10 @@
 #include "42.h"
 #include "CubeSatFsw.h"
+#include <math.h>
+
+#define NATURAL_FREQUENCY 0.0005
+#define DAMPING_RATIO 1.0
+#define MIN_FIELD_SQUARED 1.0e-18
 
 #define PID_DEFAULTS              \
 .integral = 0.0,              \
@@ -58,17 +63,20 @@ void CubeSatMixDipole(struct AcType *AC, const double requestedDipole[3]){
     }
 }
 
-void UpdatePID(PID attitudePid[3], const double magneticField[3]) {
-
+void UpdatePID(PID attitudePid[3], double magneticField[3]) {
+    const double inertia[3] = {0.00191, 0.00191, 0.00167};
     double fieldSquared = VoV(magneticField, magneticField);
 
-
-    attitudePid[0].proportional = ;
-    attitudePid[1].proportional = ;
-    attitudePid[2].proportional = ;
-    attitudePid[0].derivative = ;
-    attitudePid[1].derivative = ;
-    attitudePid[2].derivative = ;
+    // iterate on axis //
+    for (int i = 0; i < 3; i++) {
+        double authority = 0.0;
+        if (isfinite(fieldSquared) && fieldSquared > MIN_FIELD_SQUARED) {
+            authority = 1.0 - magneticField[i] * magneticField[i] / fieldSquared;
+            authority = Limit(authority, 0.0, 1.0);
+        }
+        attitudePid[i].proportional = 2.0 * inertia[i] * NATURAL_FREQUENCY * NATURAL_FREQUENCY * authority;
+        attitudePid[i].derivative = 2.0 * inertia[i] * DAMPING_RATIO * NATURAL_FREQUENCY;
+    }
 }
 
 void CubeSatFsw(struct SCType *S){
@@ -179,7 +187,7 @@ void CubeSatFsw(struct SCType *S){
     /*  =>  (BxT)/(|B|^2)               */
     /// Target Magnetic dipole with taget torque and magnetic field 
     double fieldSquared = VoV(magneticField, magneticField);
-    if (fieldSquared > 1.0e-18) {
+    if (isfinite(fieldSquared) && fieldSquared > MIN_FIELD_SQUARED) {
         VxV(magneticField, requestedTorque, requestedDipole);
         for (int i = 0; i < 3; i++) requestedDipole[i] /= fieldSquared;
     }
