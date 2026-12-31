@@ -558,7 +558,7 @@ void AeroFrcTrq(struct SCType *S)
          G = &Mesh[B->MeshTag];
          for(Ipoly=0;Ipoly<G->Npoly;Ipoly++) {
             P = &G->Poly[Ipoly];
-               if (strncmp(Matl[P->Matl].Label,"SHADED",6)) { /* Aero doesn't see shaded polys */
+               if (!Matl[P->Matl].IsShaded) { /* Aero doesn't see "SHADED" Matl */
                WoN = VoV(VrelB,P->Norm);
                if (WoN > 0.0) {
                   PolyArea = WoN*P->UnshadedArea;
@@ -611,7 +611,7 @@ void SolPressFrcTrq(struct SCType *S)
             /* Find force and torque on each illuminated polygon */
             for(Ipoly=0;Ipoly<G->Npoly;Ipoly++) {
                P = &G->Poly[Ipoly];
-               if (strncmp(Matl[P->Matl].Label,"SHADED",6)) { /* SRP doesn't see shaded polys */
+               if (!Matl[P->Matl].IsShaded) { /* SRP doesn't see "SHADED" Matl */
                   MxV(B->CN,S->svn,svb);
                   SoN = VoV(svb,P->Norm);
                   if (SoN > 0.0) {

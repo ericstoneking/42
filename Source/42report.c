@@ -206,6 +206,36 @@ void ReportEpoch(void)
       fclose(outfile);
 }
 /*********************************************************************/
+void ReportUTCDate(void)
+{
+      static FILE *outfile;
+      static long First = 1;
+      
+      if (First) {
+         First = 0;
+         outfile = FileOpen(InOutPath,"Date.csv","w");
+         fprintf(outfile,"Date_SimTime");
+         fprintf(outfile,",Date_Year");
+         fprintf(outfile,",Date_DOY");
+         fprintf(outfile,",Date_Month");
+         fprintf(outfile,",Date_Day");
+         fprintf(outfile,",Date_Hour");
+         fprintf(outfile,",Date_Minute");
+         fprintf(outfile,",Date_Second");
+         fprintf(outfile,"\n");
+      }
+      
+      fprintf(outfile,"%lf",SimTime);
+      fprintf(outfile,",%ld",UTC.Year);
+      fprintf(outfile,",%ld",UTC.doy);
+      fprintf(outfile,",%ld",UTC.Month);
+      fprintf(outfile,",%ld",UTC.Day);
+      fprintf(outfile,",%ld",UTC.Hour);
+      fprintf(outfile,",%ld",UTC.Minute);
+      fprintf(outfile,",%lf",UTC.Second);
+      fprintf(outfile,"\n");      
+}
+/*********************************************************************/
 void WriteCommLinkToCsv(void)
 {
       static long First = 1;
@@ -519,6 +549,8 @@ void Report(void)
       WriteAcVarsToCsv();
       WriteScVarsToCsv();
       WriteCommLinkToCsv();
+      
+      //ReportUTCDate();
       
       /* An example how to call specialized reporting based on sim case */
       /* if (!strcmp(InOutPath,"./Potato/")) PotatoReport(); */

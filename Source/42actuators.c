@@ -140,68 +140,84 @@ void ThrusterPlumeFrcTrq(struct SCType *S)
       double Coef = mdot/(Beta*A1*Pi);
       /* Other variables */
       struct ThrType *T;
+      struct SCType *Sc;
       struct BodyType *B,*Bt;
       struct NodeType *Nt;
       struct MeshType *M;
       struct PolyType *P;
-      double PosThrN[3],PosThrB[3],AxisN[3],CPB[3][3];
+      double ScRelPosN[3],PosThrN[3],PosThrB[3],AxisN[3],CPB[3][3];
       double AoN,PosB[3],PosP[3],MagPos,Phat[3],cosphi;
       double w,w2,Wpoly,TotalCoef,FrcP[3],FrcB[3],r[3],TrqB[3],FrcN[3];
-      long Ithr,Ipoly,Ib,i;
+      long Ithr,Isc,Ipoly,Ib,i;
 
       for(Ithr=0;Ithr<S->Nthr;Ithr++) {
          T = &S->Thr[Ithr];
          Bt = &S->B[T->Body];
          Nt = &Bt->Node[T->Node];
          
-         if (T->F > 0.0) { /* Check that this is legit */
+         if (T->F > 0.0) {
 
-            /* Find Force and Torque on each Body */
-            for(Ib=0;Ib<S->Nb;Ib++) {
-               B = &S->B[Ib];
-               M = &Mesh[B->MeshTag];
-
-               /* Find thruster location, axis in B */
-               MTxV(Bt->CN,Nt->PosB,PosThrN);
-               for(i=0;i<3;i++) PosThrN[i] += Bt->pn[i] - B->pn[i];
-               MxV(B->CN,PosThrN,PosThrB);
-               /* Note that plume axis is opposite T->A */
-               /* CPB is DCM from B to Plume (P) frame */
-               MTxV(Bt->CN,T->A,AxisN);
-               MxV(B->CN,AxisN,CPB[0]);
-               for(i=0;i<3;i++) CPB[0][i] = -CPB[0][i];
-               PerpBasis(CPB[0],CPB[1],CPB[2]);
-
-               /* Find force and torque on each illuminated polygon */
-               for(Ipoly=0;Ipoly<M->Npoly;Ipoly++) {
-                  P = &M->Poly[Ipoly];
-                  if (strcmp(Matl[P->Matl].Label,"INTERIOR")) { /* Plume doesn't see interior polys */
-                     AoN = VoV(CPB[0],P->Norm);
-                     if (AoN < 0.0) {  /* Plume doesn't see polys facing away */
-                        /* Find plume pressure (momentum flux) at poly centroid */
-                        for(i=0;i<3;i++) PosB[i] = P->Centroid[i] - PosThrB[i];
-                        MxV(CPB,PosB,PosP);
-                        if (PosP[0] > 0.0) { /* Ignore backflow */
-                           MagPos = CopyUnitV(PosP,Phat);
-                           cosphi = Phat[0];
-                           w = s*cosphi;
-                           w2 = w*w;
-                           Wpoly = (w2+2.5)*w*exp(-w2);
-                           Wpoly += (0.75+3.0*w2+w2*w2)*sqrt(Pi)*(1.0+erf(w));
-                           Wpoly *= exp(w2-s*s);
-                           TotalCoef = P->Area*Coef*cosphi*Wpoly/(MagPos*MagPos);
-
-                           for(i=0;i<3;i++) FrcP[i] = TotalCoef*Phat[i];
-                           MTxV(CPB,FrcP,FrcB);
-
-                           /* Find plume force in B frame */
-                           for(i=0;i<3;i++) r[i] = P->Centroid[i]-B->cm[i];
-                           VxV(r,FrcB,TrqB);
-                           MTxV(B->CN,FrcB,FrcN);
-                           for(i=0;i<3;i++) {
-                              B->FrcN[i] += FrcN[i];
-                              B->FrcB[i] += FrcB[i];
-                              B->Trq[i] += TrqB[i];
+            /* Find Force and Torque on each SC, each Body */
+            for(Isc=0;Isc<Nsc;Isc++) {
+               Sc = &SC[Isc];
+               if (Sc->ID == S->ID) {
+                  for(i=0;i<3;i++) ScRelPosN[i] = 0.0;
+               }
+               else if (Sc->RefOrb == S->RefOrb) {
+                  for(i=0;i<3;i++) ScRelPosN[i] = Sc->PosR[i] - S->PosR[i];
+               }
+               else if (Orb[Sc->RefOrb].World == Orb[S->RefOrb].World) {
+                  for(i=0;i<3;i++) ScRelPosN[i] = Sc->PosN[i] - S->PosN[i];
+               } 
+               else continue; /* Assume SC orbiting different worlds can't plume each other */   
+                          
+               for(Ib=0;Ib<Sc->Nb;Ib++) {
+                  B = &Sc->B[Ib];
+                  M = &Mesh[B->MeshTag];
+   
+                  /* Find thruster location, axis in B */
+                  MTxV(Bt->CN,Nt->PosB,PosThrN);
+                  for(i=0;i<3;i++) 
+                     PosThrN[i] += Bt->pn[i] - ScRelPosN[i] - B->pn[i];
+                  MxV(B->CN,PosThrN,PosThrB);
+                  /* Note that plume axis is opposite T->A */
+                  /* CPB is DCM from B to Plume (P) frame */
+                  MTxV(Bt->CN,T->A,AxisN);
+                  MxV(B->CN,AxisN,CPB[0]);
+                  for(i=0;i<3;i++) CPB[0][i] = -CPB[0][i];
+                  PerpBasis(CPB[0],CPB[1],CPB[2]);
+   
+                  /* Find force and torque on each illuminated polygon */
+                  for(Ipoly=0;Ipoly<M->Npoly;Ipoly++) {
+                     P = &M->Poly[Ipoly];
+                     if (!Matl[P->Matl].IsShaded) { /* Plume doesn't see "SHADED" Matl */
+                        AoN = VoV(CPB[0],P->Norm);
+                        if (AoN < 0.0) {  /* Plume doesn't see polys facing away */
+                           /* Find plume pressure (momentum flux) at poly centroid */
+                           for(i=0;i<3;i++) PosB[i] = P->Centroid[i] - PosThrB[i];
+                           MxV(CPB,PosB,PosP);
+                           if (PosP[0] > 0.0) { /* Ignore backflow */
+                              MagPos = CopyUnitV(PosP,Phat);
+                              cosphi = Phat[0];
+                              w = s*cosphi;
+                              w2 = w*w;
+                              Wpoly = (w2+2.5)*w*exp(-w2);
+                              Wpoly += (0.75+3.0*w2+w2*w2)*sqrt(Pi)*(1.0+erf(w));
+                              Wpoly *= exp(w2-s*s);
+                              TotalCoef = P->Area*Coef*cosphi*Wpoly/(MagPos*MagPos);
+   
+                              for(i=0;i<3;i++) FrcP[i] = TotalCoef*Phat[i];
+                              MTxV(CPB,FrcP,FrcB);
+   
+                              /* Find plume force in B frame */
+                              for(i=0;i<3;i++) r[i] = P->Centroid[i]-B->cm[i];
+                              VxV(r,FrcB,TrqB);
+                              MTxV(B->CN,FrcB,FrcN);
+                              for(i=0;i<3;i++) {
+                                 B->FrcN[i] += FrcN[i];
+                                 B->FrcB[i] += FrcB[i];
+                                 B->Trq[i] += TrqB[i];
+                              }
                            }
                         }
                      }

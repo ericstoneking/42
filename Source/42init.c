@@ -1626,6 +1626,7 @@ void InitNodes(struct BodyType *B)
             N = &B->Node[In];
             ScanLine(infile,"%lf %lf %lf \"%80[^\"]\"",4,
                &N->NomPosB[0],&N->NomPosB[1],&N->NomPosB[2],N->comment);
+            for(i=0;i<3;i++) N->PosB[i] = N->NomPosB[i];
          }
          fclose(infile);
       }
@@ -1633,7 +1634,10 @@ void InitNodes(struct BodyType *B)
          /* Default to one node at B.cm */
          B->NumNodes = 1;
          B->Node = (struct NodeType *) calloc(1,sizeof(struct NodeType));
-         for(i=0;i<3;i++) B->Node[0].PosB[i] = B->cm[i];
+         for(i=0;i<3;i++) {
+            B->Node[0].NomPosB[i] = B->cm[i];
+            B->Node[0].PosB[i] = B->cm[i];
+         }
          strcpy(B->Node[0].comment,"Mass Center");
       }
 }
@@ -3013,7 +3017,7 @@ void InitSpacecraft(struct SCType *S)
       FindTotalAngMom(S);
       EchoDyn(S);
 
-/* .. Load geometry */
+/* .. Load geometry meshes */
       for(j=0;j<S->Nb;j++) {
          OldNmesh = Nmesh;
          Mesh = LoadWingsObjFile(ModelPath,S->B[j].MeshFileName,

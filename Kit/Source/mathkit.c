@@ -1180,112 +1180,6 @@ void ConjGradSolve(double **A, double *x, double *b, long n,
       free(d);
       free(q);
 }
-/************************************************************************/
-/*  Find Roots of a Polynomial using Bairstow's Method                  */
-/*  a = Coefficients of polynomial (length n+1)                         */
-/*  Real = Real parts of roots (length n)                               */
-/*  Imag = Imaginary parts of roots (length n)                          */
-void Bairstow(long n, double *a, double Tol, double *Real, double *Imag)
-{
-#define MAX(x,y) (x>y?x:y)
-
-      double *b,*c;
-      double r,s,dr,ds,Disc,Det;
-      long Done;
-      long i;
-
-      b = (double *) calloc(n+1,sizeof(double));
-      if (b==NULL) {
-         printf("Allocation failed in %s:%d\n",__FILE__,__LINE__);
-         exit(1);
-      }
-      c = (double *) calloc(n+1,sizeof(double));
-      if (c==NULL) {
-         printf("Allocation failed in %s:%d\n",__FILE__,__LINE__);
-         exit(1);
-      }
-
-      while (n > 2) {
-
-         /* Initial Guesses */
-         if (a[n-2] != 0.0) {
-            r=-a[n-1]/a[n-2];
-            s=-a[n]/a[n-2];
-         }
-         else {
-            r=-a[1]/a[0];
-            s=-a[2]/a[0];
-         }
-
-         b[0]=a[0];
-         c[0]=b[0];
-
-         /* Search for quadratic factor */
-         Done = 0;
-         while (!Done) {
-            b[1]=a[1]+b[0]*r;
-            c[1]=b[1]+c[0]*r;
-            for (i=2;i<n+1;i++) {
-               b[i]=a[i]+r*b[i-1]+s*b[i-2];
-               c[i]=b[i]+r*c[i-1]+s*c[i-2];
-            }
-            Det = c[n-1]*c[n-3]-c[n-2]*c[n-2];
-            dr = (b[n-1]*c[n-2]-b[n]*c[n-3])/Det;
-            ds = (b[n]*c[n-2]-b[n-1]*c[n-1])/Det;
-            r = r + dr;
-            s = s + ds;
-
-            if (fabs(dr) < Tol*MAX(1.0,r) && fabs(ds) < Tol*MAX(1.0,s))
-               Done = 1;
-         }
-
-         /* Store roots of quadratic factor */
-         Disc=r*r+4.0*s;
-         if (Disc < 0.0) {
-            Real[n-1]=0.5*r;
-            Imag[n-1]=0.5*sqrt(-Disc);
-            Real[n-2]=Real[n-1];
-            Imag[n-2]=-Imag[n-1];
-         }
-         else {
-            Real[n-1]=0.5*(r+sqrt(Disc));
-            Imag[n-1]=0.0;
-            Real[n-2]=0.5*(r-sqrt(Disc));
-            Imag[n-2]=0.0;
-         }
-
-         /* Deflate polynomial */
-         n-=2;
-         for (i=0;i<n+1;i++) a[i] = b[i];
-
-      } /* End deflation */
-
-      /* Find roots of remaining first/second order polynomial */
-      if (n==1) {
-         Real[0] = -a[1]/a[0];
-         Imag[0] = 0.0;
-      }
-      else {
-         r = -a[1]/a[0];
-         s = -a[2]/a[0];
-         Disc=r*r+4*s;
-         if (Disc < 0.0) {
-            Real[1]=0.5*r;
-            Imag[1]=0.5*sqrt(-Disc);
-            Real[0]=Real[1];
-            Imag[0]=-Imag[1];
-         }
-         else {
-            Real[1]=0.5*(r+sqrt(Disc));
-            Imag[1]=0.0;
-            Real[0]=0.5*(r-sqrt(Disc));
-            Imag[0]=0.0;
-         }
-      }
-      free(b);
-      free(c);
-#undef MAX
-}
 /**********************************************************************/
 /*  Minimize a cost function by Downhill Simplex Method               */
 /*  See Numerical Recipes 10.4 for description of method              */
@@ -1529,7 +1423,7 @@ void SphereInterp(double q1[4], double q2[4], double u, double q[4])
       long k;
 
       CosTheta = q1[0]*q2[0]+q1[1]*q2[1]+q1[2]*q2[2]+q1[3]*q2[3];
-      if (CosTheta >= 1.0) {
+      if (fabs(CosTheta) >= 1.0) {
          for(k=0;k<4;k++) q[k] = q1[k];
       }
       else {

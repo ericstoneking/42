@@ -83,6 +83,8 @@ struct MatlType *AddMtlLib(const char *PathName, const char *MtlLibName,
                M->NoiseType = 0;
                M->SpecFrac = 1.0;
                M->DiffFrac = 0.0;
+               if (!strcmp(MatlName,"SHADED")) M->IsShaded = 1;
+               else M->IsShaded = 0;
             }
          }
          if (!AlreadyExists) {

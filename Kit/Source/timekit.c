@@ -155,19 +155,21 @@ void TimeToDate(double Time, long *Year, long *Month, long *Day,
                   long *Hour, long *Minute, double *Second, double LSB)
 {
       double Z,F,A,B,C,D,E,alpha;
-      double FD,JD;
+      double FD;
+      double T0 = 2451545.0;
+      double Days;
+      
+      Days = Time/86400.0; /* Since J2000 */
 
-      JD = Time/86400.0 + 2451545.0;
+      Z= floor(Days+0.5);
+      F=(Days+0.5)-Z;
 
-      Z= floor(JD+0.5);
-      F=(JD+0.5)-Z;
-
-      if (Z < 2299161.0) {
+      if (Z < -152384.0) {
          A = Z;
       }
       else {
-         alpha = floor((Z-1867216.25)/36524.25);
-         A = Z+1.0+alpha - floor(alpha/4.0);
+         alpha = floor((Z+584328.75)/36524.25);
+         A = (Z+T0)+1.0+alpha - floor(alpha/4.0);
       }
 
       B = A + 1524.0;

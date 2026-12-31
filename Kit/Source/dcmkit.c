@@ -388,34 +388,76 @@ void C2A(long SEQ, double C[3][3],double *TH1, double *TH2, double *TH3)
          *TH3=atan2(C[1][2],C[2][2]);
       }
       else if (SEQ == 121) {
-         *TH1=atan2(C[0][1],-C[0][2]);
-         *TH2=acos(C[0][0]);
-         *TH3=atan2(C[1][0],C[2][0]);
+         if (C[0][0] == 1.0) {
+            *TH1=atan2(C[1][2],C[2][2]);
+            *TH2=0.0;
+            *TH3=0.0;
+         }
+         else {
+            *TH1=atan2(C[0][1],-C[0][2]);
+            *TH2=acos(C[0][0]);
+            *TH3=atan2(C[1][0],C[2][0]);
+         }
       }
       else if (SEQ == 131) {
-         *TH1=atan2(C[0][2],C[0][1]);
-         *TH2=acos(C[0][0]);
-         *TH3=atan2(C[2][0],-C[1][0]);
+         if (C[0][0] == 1.0) {
+            *TH1=atan2(C[1][2],C[2][2]);
+            *TH2=0.0;
+            *TH3=0.0;
+         }
+         else {
+            *TH1=atan2(C[0][2],C[0][1]);
+            *TH2=acos(C[0][0]);
+            *TH3=atan2(C[2][0],-C[1][0]);
+         }
       }
       else if (SEQ == 212) {
-         *TH1=atan2(C[1][0],C[1][2]);
-         *TH2=acos(C[1][1]);
-         *TH3=atan2(C[0][1],-C[2][1]);
+         if (C[1][1] == 1.0) {
+            *TH1=atan2(C[2][0],C[0][0]);
+            *TH2=0.0;
+            *TH3=0.0;
+         }
+         else {
+            *TH1=atan2(C[1][0],C[1][2]);
+            *TH2=acos(C[1][1]);
+            *TH3=atan2(C[0][1],-C[2][1]);
+         }
       }
       else if (SEQ == 232) {
-         *TH1=atan2(C[1][2],-C[1][0]);
-         *TH2=acos(C[1][1]);
-         *TH3=atan2(C[2][1],C[0][1]);
+         if (C[1][1] == 1.0) {
+            *TH1=atan2(C[2][0],C[0][0]);
+            *TH2=0.0;
+            *TH3=0.0;
+         }
+         else {
+            *TH1=atan2(C[1][2],-C[1][0]);
+            *TH2=acos(C[1][1]);
+            *TH3=atan2(C[2][1],C[0][1]);
+         }
       }
       else if (SEQ == 313) {
-         *TH1=atan2(C[2][0],-C[2][1]);
-         *TH2=acos(C[2][2]);
-         *TH3=atan2(C[0][2],C[1][2]);
+         if (C[2][2] == 1.0) {
+            *TH1=atan2(C[0][1],C[1][1]);
+            *TH2=0.0;
+            *TH3=0.0;
+         }
+         else {
+            *TH1=atan2(C[2][0],-C[2][1]);
+            *TH2=acos(C[2][2]);
+            *TH3=atan2(C[0][2],C[1][2]);
+         }
       }
       else if (SEQ == 323) {
-         *TH1=atan2(C[2][1],C[2][0]);
-         *TH2=acos(C[2][2]);
-         *TH3=atan2(C[1][2],-C[0][2]);
+         if (C[2][2] == 1.0) {
+            *TH1=atan2(C[0][1],C[1][1]);
+            *TH2=0.0;
+            *TH3=0.0;
+         }
+         else {
+            *TH1=atan2(C[2][1],C[2][0]);
+            *TH2=acos(C[2][2]);
+            *TH3=atan2(C[1][2],-C[0][2]);
+         }
       }
       else {
          printf("Bogus Euler Sequence %ld in C2A\n",SEQ);
@@ -535,7 +577,7 @@ void PARAXIS(double IB[3][3], double CBA[3][3], double m, double pba[3],
 void PrincipalMOI(double Ib[3][3], double Ip[3], double CPB[3][3])
 {
       double Tol = 1.0E-12;
-      long MaxK = 100;
+      long MaxK = 10;
       double I[3][3];
       double C[3][3] = {{1.0,0.0,0.0},{0.0,1.0,0.0},{0.0,0.0,1.0}};
       double CI[3][3],CICT[3][3],CCPB[3][3];
@@ -622,6 +664,7 @@ void PrincipalMOI(double Ib[3][3], double Ip[3], double CPB[3][3])
       }
       /* Permute rows to make CPB as diagonal as possible */
       Done = 0;
+      k = 1;
       while(!Done) {
          Done = 1;
          for(i=0;i<3;i++) {
@@ -639,6 +682,8 @@ void PrincipalMOI(double Ib[3][3], double Ip[3], double CPB[3][3])
                }
             }
          }
+         k++;
+         if (k > MaxK) Done = 1;
       }
 }
 /**********************************************************************/

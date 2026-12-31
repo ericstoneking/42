@@ -162,6 +162,7 @@ struct MatlType {
    float NoiseScale;
    float NoiseAxis[3];
    int NoiseType;
+   long IsShaded; /* Invisible to surface forces like Aero, SRP, plumes */
    /* For radiation pressure force computation */
    double SpecFrac;
    double DiffFrac;

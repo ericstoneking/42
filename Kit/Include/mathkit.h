@@ -94,7 +94,6 @@ void LINSOLVE(double **A, double *x, double *b, long n);
 void CholeskySolve(double **A, double *x, double *b, long n);
 void ConjGradSolve(double **A, double *x, double *b, long n,
    double errtol, long maxiter);
-void Bairstow(long n, double *a, double Tol, double *Real, double *Imag);
 double Amoeba(long N, double *P,
             double CostFunction(double *p, double *Parm),
             double *CostParm, double scale, double Tol);

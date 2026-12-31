@@ -32,30 +32,6 @@ double Limit(double x,double min, double max)
       return(x < min ? min : (x > max ? max : x));
 }
 /**********************************************************************/
-double SpinGainCostFunction(double p[2],double CostParm[2])
-{
-      double Coef[5],Real[4],Imag[4],Cost;
-      double Om,K1;
-      long i;
-
-      Om = CostParm[0];
-      K1 = CostParm[1];
-
-      Coef[0] = 1.0;
-      Coef[1] = 2.0*(p[0]+p[1]);
-      Coef[2] = (K1*K1+1.0)*Om*Om+(p[0]+p[1])*(p[0]+p[1]);
-      Coef[3] = 2.0*(p[0]+K1*K1*p[1])*Om*Om;
-      Coef[4] = (p[0]-K1*p[1])*(p[0]-K1*p[1])*Om*Om+K1*K1*Om*Om*Om*Om;
-
-      Bairstow(4,Coef,1.0E-8,Real,Imag);
-
-      Cost = Real[0];
-      for(i=1;i<4;i++) if (Real[i] > Cost) Cost = Real[i];
-
-      return(Cost);
-
-}
-/**********************************************************************/
 /*  This function finds the required spin rate, precession gain and   */
 /*  nutation gain for an inertial spinner.                            */
 /*  Inputs:                                                           */
@@ -66,34 +42,30 @@ double SpinGainCostFunction(double p[2],double CostParm[2])
 /*     alpha  : Allowable cyclic pointing offset [rad]                */
 /*  Outputs:                                                          */
 /*     Om     : Required spin rate [rad/sec]                          */
-/*     Kn     : Nutation gain [N-m/(rad/sec)]                         */
-/*     Kp     : Precession gain [N-m/rad]                             */
+/*     Knute  : Nutation gain [N-m/(rad/sec)]                         */
+/*     Kprec  : Precession gain [N-m/rad]                             */
 /**********************************************************************/
 void FindSpinnerGains(double J, double It, double Tc, double OrbPer,
                       double alpha,
                       double *SpinRate, double *Knute, double *Kprec)
 {
-      double Ki,K1,Om,p[2];
-      double SpinGainCostParm[2];
+      double Kt,Om,Kn;
+      double a,b,c;
 
-      Ki = J/It;
-      K1 = Ki-1.0;
+      Kt = J/It-1.0;
 
 /* .. Spin rate gives gyroscopic stiffness against disturbance torques */
       Om = Tc*(0.25*OrbPer)/(J*alpha);
 
-/* .. Find Kprec, Knute by numerical search */
-      /* minmax(Real(roots of CE)) through choice of Kp, Kn */
-      SpinGainCostParm[0] = Om;
-      SpinGainCostParm[1] = K1;
-      p[0] = 0.1;
-      p[1] = 10.0;
-      Amoeba(2,p,SpinGainCostFunction,SpinGainCostParm,Om,1.0E-8);
-
+      Kn = It*Om*sqrt(1.0+Kt*Kt);
+      
+      c = ((Kt*Kt-1.0)*It*It*Om*Om+Kn*Kn)*Om*Om;
+      b = -2.0*((Kt-1.0)*It*It*Om*Om+Kn*Kn)*Om/Kn;
+      a = (-(Kt-1.0)*(Kt-1.0)*It*It*Om*Om+Kn*Kn)/(Kn*Kn);
+      
       *SpinRate = Om;
-      *Knute = p[0]*It;
-      *Kprec = p[1];
-
+      *Kprec = (-b+sqrt(b*b-4.0*a*c))/(2.0*a);
+      *Knute = Kn;
 }
 /**********************************************************************/
 /*                                                                    */
